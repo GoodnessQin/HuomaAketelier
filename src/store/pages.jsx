@@ -18,7 +18,8 @@ export function Home() {
   const steps = String(h.steps || '').split('\n').map(s => s.trim()).filter(Boolean)
   return (
     <div className="store page home">
-      <section className="shero2" style={{ '--img': `url(${h.hero_image})` }}>
+      <section className={'shero2' + (h.hero_video ? ' has-video' : '')} style={{ '--img': h.hero_video ? 'none' : `url(${h.hero_image})` }}>
+        {h.hero_video && <HeroVideo src={h.hero_video} poster={h.hero_video_poster || h.hero_image} />}
         <Header overlay />
         <div className="shero2-copy">
           <div className="shero2-text">
@@ -390,3 +391,25 @@ export function NotFound() {
 
 export function Loading() { return <div className="store loading-screen" aria-busy="true"><span className="spin dark" /></div> }
 export { Arrow }
+
+// Silent looping background video: no controls, no play or pause button, never takes focus
+function HeroVideo({ src, poster }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const v = ref.current
+    if (!v) return
+    v.muted = true
+    const go = () => { const p = v.play(); if (p && p.catch) p.catch(() => {}) }
+    go()
+    // Some phones (e.g. iPhone in Low Power Mode) block autoplay until the first touch
+    const once = () => { go(); window.removeEventListener('touchstart', once) }
+    window.addEventListener('touchstart', once, { passive: true })
+    const vis = () => { if (!document.hidden) go() }
+    document.addEventListener('visibilitychange', vis)
+    return () => { window.removeEventListener('touchstart', once); document.removeEventListener('visibilitychange', vis) }
+  }, [src])
+  return (
+    <video ref={ref} className="shero2-video" src={src} poster={poster} autoPlay muted loop playsInline preload="auto"
+      disablePictureInPicture disableRemotePlayback controls={false} tabIndex={-1} aria-hidden="true" />
+  )
+}

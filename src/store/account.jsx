@@ -129,7 +129,7 @@ function Orders() {
           <footer><span>Total</span><b>{naira(o.total)}</b></footer>
           {o.tracking && <p className="otrack">Tracking: {o.tracking}</p>}
           {o.status === 'pending' && <Link className="linkish" to={`/order/${o.reference}`}>Check payment</Link>}
-          {JOURNEY_OPEN.includes(o.status) && <Link className="otrack-link" to={`/track/${o.reference}`}>Track your piece <Arrow /></Link>}
+          {JOURNEY_OPEN.includes(o.status) && <SBtn to={`/track/${o.reference}`} className="otrack-btn">Track your piece</SBtn>}
         </li>
       ))}
     </ul>
