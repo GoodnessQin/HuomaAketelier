@@ -229,7 +229,8 @@ export function Order() {
               {[1, 2, 3].map(i => <li key={i}><b>{c[`step${i}_title`]}</b><p>{c[`step${i}_text`]}</p></li>)}
             </ol>
           </div>
-          <SBtn to="/shop">Explore pieces</SBtn>
+          <SBtn to={`/track/${reference}`}>Track your order</SBtn>
+          <Link className="linkish center" to="/shop">Explore more pieces</Link>
         </>}
       </section>
       <Footer />

@@ -85,11 +85,11 @@ export const CONTENT = {
   },
   confirmed: {
     title: 'The thread continues',
-    text: 'Thank you. Your order has been received and a confirmation has been sent to your email and WhatsApp.',
+    text: 'Thank you. Your order has been received and a confirmation has been sent to your email.',
     next_title: 'What happens next',
     step1_title: 'We confirm your cloth', step1_text: 'Our studio checks your selected weave and piece.',
     step2_title: 'Your piece is prepared', step2_text: 'Ready-to-wear dispatches within 1–2 working days. Bespoke pieces take 4–6 weeks.',
-    step3_title: 'Your piece is on its way', step3_text: 'We send tracking and progress notes by WhatsApp.',
+    step3_title: 'Follow its journey', step3_text: 'Track every step on your order page, or sign in to your account with the email you ordered with.',
   },
   policies: {
     refund: 'Bespoke pieces are cut and woven for you after your order is confirmed, so they cannot be returned or exchanged unless they arrive damaged or differ from what you ordered.\n\nReady-to-wear and accessories can be returned within 7 days of delivery, unworn and with tags attached. Contact the studio first so we can arrange the return.\n\nApproved refunds are paid back through Paystack to the original payment method. Banks can take 5–10 working days to show the refund.',

@@ -2,7 +2,7 @@
 // Deploy: supabase functions deploy order-update --no-verify-jwt   (the function checks the admin itself)
 import { admin, cors, esc, frame, itemsTable, json, sendEmail, site, STATUS_COPY } from '../_shared/common.ts'
 
-const STATUSES = ['pending', 'paid', 'in_production', 'ready', 'shipped', 'delivered', 'cancelled', 'refunded', 'failed']
+const STATUSES = ['pending', 'paid', 'confirmed', 'in_production', 'ready', 'shipped', 'delivered', 'cancelled', 'refunded', 'failed']
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -20,6 +20,9 @@ Deno.serve(async (req) => {
   if (b.status !== undefined) { if (!STATUSES.includes(b.status)) return json({ error: 'Unknown status' }, 400); patch.status = b.status }
   if (b.tracking !== undefined) patch.tracking = String(b.tracking).slice(0, 300)
   if (b.admin_note !== undefined) patch.admin_note = String(b.admin_note).slice(0, 2000)
+  const day = (v: unknown) => (v && /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : null)
+  if (b.dispatch_from !== undefined) patch.dispatch_from = day(b.dispatch_from)
+  if (b.dispatch_to !== undefined) patch.dispatch_to = day(b.dispatch_to)
   const { data: o, error } = await db.from('orders').update(patch).eq('id', b.order_id).select('*, order_items(*)').single()
   if (error) return json({ error: error.message }, 400)
 
@@ -30,7 +33,7 @@ Deno.serve(async (req) => {
 <tr><td align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;padding-bottom:10px">Order ${esc(o.code)}</td></tr>
 <tr><td align="center" style="font-size:32px;line-height:1.15;font-weight:bold;text-transform:uppercase;padding-bottom:20px">${esc(title)}</td></tr>
 <tr><td align="center" style="font-size:15px;line-height:1.7;padding:0 12px 24px">${esc(text)}${o.tracking ? `<br><br><b>Tracking:</b> ${esc(o.tracking)}` : ''}</td></tr>
-<tr><td>${itemsTable(o.order_items || [])}</td></tr>`, { label: 'View your order', href: `${site()}/order/${o.reference}` })
+<tr><td>${itemsTable(o.order_items || [])}</td></tr>`, { label: 'Track your order', href: `${site()}/track/${o.reference}` })
     notified = await sendEmail({ to: [o.email], subject: `${title} · ${o.code}`, html, reply_to: Deno.env.get('STUDIO_EMAIL') || undefined })
   }
   return json({ ok: true, notified })

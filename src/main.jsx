@@ -8,7 +8,7 @@ import { Home, Shop, Story, Contact, Policy, NotFound, Loading } from './store/p
 import { Piece, Confirm } from './store/piece.jsx'
 import { Bag, Favourites } from './store/bag.jsx'
 import { Checkout, Order } from './store/checkout.jsx'
-import { SignIn, Account } from './store/account.jsx'
+import { SignIn, Account, Track } from './store/account.jsx'
 import './styles.css'
 import './store.css'
 
@@ -40,6 +40,7 @@ createRoot(document.getElementById('root')).render(
         <Route path="/favourites" element={<Favourites />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/order/:reference" element={<Order />} />
+        <Route path="/track/:reference" element={<Track />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/sign-in" element={<SignIn />} />
         <Route path="/account" element={<Account />} />

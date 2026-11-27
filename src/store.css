@@ -995,3 +995,50 @@ a:hover .pimg.has2 .pimg-b{opacity:1}
   .marq-track{animation:marq 70s linear infinite!important}
   .lattice{animation:weave 4s linear infinite!important}
 }
+
+/* ===== The journey of your piece (order tracking) ===== */
+.journey{padding:148px 0 110px}
+.journey-band{background:var(--tan2);text-align:center;padding:48px 24px 86px}
+.journey-band h1{font:700 clamp(36px,3.6vw,52px)/1.12 var(--cinzel);text-transform:uppercase;letter-spacing:.01em;margin:0 auto;max-width:15ch}
+@media(min-width:821px){.journey-band h1{max-width:none}}
+.journey-band p{font:400 12.5px/1.6 var(--inter);margin:26px auto 0;max-width:420px}
+.journey-card{position:relative;max-width:758px;margin:-38px auto 0;background:var(--cream);border-radius:12px;box-shadow:0 3px 10px #0000001f;padding:14px 22px;text-align:center}
+.journey-card>div{display:grid;gap:4px;padding:8px 0}
+.journey-card>div+div{border-top:1px solid #0000001f;padding-top:16px;margin-top:6px}
+.journey-card small{font:400 10px var(--inter);text-transform:uppercase;letter-spacing:.02em}
+.journey-card b{font:400 21px var(--inter);letter-spacing:.01em}
+.journey-steps{list-style:none;max-width:728px;margin:44px auto 0;padding:0 24px}
+.journey-steps li{position:relative;display:grid;grid-template-columns:24px 1fr auto;column-gap:66px;padding-bottom:30px;animation:rise .6s var(--ease) both}
+.journey-steps li:nth-child(2){animation-delay:.06s}.journey-steps li:nth-child(3){animation-delay:.12s}.journey-steps li:nth-child(4){animation-delay:.18s}.journey-steps li:nth-child(5){animation-delay:.24s}.journey-steps li:nth-child(6){animation-delay:.3s}
+.journey-steps li::before{content:'';position:absolute;left:11.5px;top:24px;bottom:0;width:1px;background:#000}
+.journey-steps li:last-child::before{display:none}
+.journey-steps .dot{width:24px;height:24px;border-radius:50%;border:1px solid #0000004d;background:var(--cream);display:grid;place-items:center;position:relative;z-index:1}
+.journey-steps li.js-done .dot{background:#000;border-color:#000}
+.journey-steps .dot svg{width:14px;height:14px;fill:none;stroke:var(--cream);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.journey-steps li.js-now .dot{border:1.5px solid #fff;background:var(--tan2);box-shadow:0 0 0 6px #c5ae9155,0 0 18px 8px #c5ae9166}
+.journey-steps h3{font:500 16px/1.2 var(--inter);margin:2px 0 6px;color:#000}
+.journey-steps p{font:400 12px/1.5 var(--inter);color:#6f6c5e;margin:0;letter-spacing:.01em}
+.journey-steps li:not(.js-done):not(.js-now) h3{color:#1a1a1a}
+.journey-steps time{font:400 10px/1.35 var(--inter);color:#8c897b;text-align:right;padding-top:2px}
+.journey-steps .js-pill{font:400 10px var(--inter);font-style:normal;background:var(--tan2);border-radius:20px;padding:3px 11px;align-self:start;margin-top:2px}
+.journey-note{max-width:620px;margin:44px auto 0;padding:0 24px;text-align:center}
+.journey-note h2{font:500 22px var(--cinzel);margin-bottom:10px}
+.journey-note p{font:400 14px/1.7 var(--inter);margin-bottom:26px}
+.sbtn.journey-cta{display:flex;justify-content:space-between;max-width:725px;margin:52px auto 0;width:calc(100% - 48px);text-align:left}
+.sbtn.journey-cta>.arrow:not(.back){display:block}
+@media(max-width:820px){
+  .journey{padding-top:93px}
+  .journey-band{padding:22px 20px 60px}
+  .journey-band h1{font-size:clamp(34px,11vw,48px);line-height:1.14}
+  .journey-band p{font-size:12px;margin-top:18px}
+  .journey-card{margin:-24px 20px 0;text-align:left;padding:14px 20px}
+  .journey-card b{font-size:20px}
+  .journey-steps{margin-top:36px;padding:0 20px}
+  .journey-steps li{grid-template-columns:24px 1fr auto;column-gap:30px;padding-bottom:28px}
+  .journey-steps h3{font-size:16px}
+  .journey-steps p{max-width:190px}
+  .sbtn.journey-cta{width:calc(100% - 40px);margin-top:46px}
+}
+/* Account order card: link to the journey page */
+.otrack-link{display:inline-flex;align-items:center;gap:12px;margin-top:14px;font:500 12px var(--inter);letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid currentColor;padding-bottom:2px}
+.otrack-link .arrow{width:18px}

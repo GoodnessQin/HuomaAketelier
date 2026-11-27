@@ -96,10 +96,10 @@ export async function orderEmails(o: any) {
 <tr><td align="center" style="font-size:20px;letter-spacing:10px;padding-bottom:16px">&#9671; &#9670; &#9671;</td></tr>
 <tr><td align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;padding-bottom:10px">Order confirmed &middot; ${esc(o.code)}</td></tr>
 <tr><td align="center" style="font-size:34px;line-height:1.15;font-weight:bold;text-transform:uppercase;padding-bottom:22px">The thread<br>continues</td></tr>
-<tr><td align="center" style="font-size:15px;line-height:1.7;padding:0 12px 28px">Thank you, ${esc(first)}. Your order has been received. Our studio checks your selected weave and piece, then we send progress notes and tracking by WhatsApp.</td></tr>
+<tr><td align="center" style="font-size:15px;line-height:1.7;padding:0 12px 28px">Thank you, ${esc(first)}. Your order has been received. Our studio checks your selected weave and piece, and you can follow every step of its journey on our website: tap the button below, or sign in to your account at ${esc(s.replace(/^https?:\/\//, ''))}/account with this email.</td></tr>
 <tr><td>${itemsTable(o.order_items || [])}</td></tr>${totals}
 <tr><td style="padding-top:22px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.7"><b>Delivering to</b><br>${esc(o.full_name)}<br>${[o.street, o.city, o.state, o.country].filter(Boolean).map(esc).join(', ')}</td></tr>`,
-    { label: 'View your order', href: `${s}/order/${o.reference}` })
+    { label: 'Track your order', href: `${s}/track/${o.reference}` })
   const rows = (o.order_items || []).map((i: any) =>
     `<li><b>${esc(i.name)}</b> &times;${i.qty} &mdash; ${esc(i.size || '')} ${esc(i.colour || '')} &mdash; ${naira(i.unit_price * i.qty)}${i.measurements ? '<br>' + measureText(i.measurements) : ''}</li>`).join('')
   const studioHtml = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6"><p><b>New paid order ${esc(o.code)}</b> &mdash; ${naira(o.total)} (${esc(o.channel || '')})</p>
@@ -111,8 +111,9 @@ export async function orderEmails(o: any) {
 }
 
 export const STATUS_COPY: Record<string, [string, string]> = {
-  in_production: ['Your piece is on the loom', 'Our studio has started making your piece. We will keep you updated by WhatsApp.'],
-  ready: ['Your piece is ready', 'Your piece is finished and is being prepared for delivery.'],
+  confirmed: ['Your cloth is confirmed', 'Our studio has confirmed the fabric for your piece. You can follow every step on your order page.'],
+  in_production: ['Your piece is in preparation', 'Our studio has started making your piece. You can follow every step on your order page.'],
+  ready: ['Ready for dispatch', 'Your piece is finished and ready to leave our studio.'],
   shipped: ['Your piece is on its way', 'Your order has left the studio.'],
   delivered: ['Delivered', 'Your order has been delivered. We hope it is worn often and kept for years.'],
   cancelled: ['Order cancelled', 'Your order has been cancelled. If you have questions, reply to this email.'],

@@ -199,3 +199,4 @@
 .ad-cardrow .ad-thumb{width:90px;height:112px}
 @media(max-width:820px){.ad-cardrow{grid-template-columns:1fr}}
 .ad-cardrow.faqrow{grid-template-columns:28px minmax(0,1fr)}
+.ad-row>.ad-field{flex:1;min-width:150px;align-self:flex-start}

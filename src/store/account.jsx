@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, configured } from '../supabase.js'
 import { useSite, naira } from '../lib/site.jsx'
 import { Header, Footer, Mark, Arrow, SBtn, useTop, useTitle } from './ui.jsx'
@@ -7,7 +7,7 @@ import { Loading } from './pages.jsx'
 import { CountryState, countryName } from './address.jsx'
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-const STATUS = { pending: 'Awaiting payment', paid: 'Paid', in_production: 'On the loom', ready: 'Ready', shipped: 'On its way', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded', failed: 'Payment failed' }
+const STATUS = { pending: 'Awaiting payment', paid: 'Order received', confirmed: 'Cloth confirmed', in_production: 'In preparation', ready: 'Ready for dispatch', shipped: 'Dispatched', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded', failed: 'Payment failed' }
 
 /* Sign in: no password. We email a 6-digit code (Supabase Auth, sent through Resend). */
 export function SignIn() {
@@ -129,6 +129,7 @@ function Orders() {
           <footer><span>Total</span><b>{naira(o.total)}</b></footer>
           {o.tracking && <p className="otrack">Tracking: {o.tracking}</p>}
           {o.status === 'pending' && <Link className="linkish" to={`/order/${o.reference}`}>Check payment</Link>}
+          {JOURNEY_OPEN.includes(o.status) && <Link className="otrack-link" to={`/track/${o.reference}`}>Track your piece <Arrow /></Link>}
         </li>
       ))}
     </ul>
@@ -217,6 +218,90 @@ function Profile({ user }) {
       {msg && <p className="err" role="alert">{msg}</p>}
       <button className="sbtn ghost center" onClick={() => signOut('local')}>Sign out</button>
       <button className="linkish center-block" onClick={() => signOut('global')}>Sign out of all devices</button>
+    </div>
+  )
+}
+
+/* ---------- The journey of your piece (order tracking) ---------- */
+const STEPS = [
+  ['paid', 'Order received', 'Your order has been received.'],
+  ['confirmed', 'Cloth confirmed', 'Your selected fabric has been confirmed.'],
+  ['in_production', 'In preparation', 'Your piece is being prepared by our studio.'],
+  ['ready', 'Ready for dispatch', 'Your piece is ready to leave our studio.'],
+  ['shipped', 'Dispatched', 'We\u2019ll share your delivery details shortly.'],
+  ['delivered', 'Delivered', 'Your piece will be delivered.'],
+]
+const JOURNEY_OPEN = ['paid', 'confirmed', 'in_production', 'ready', 'shipped', 'delivered']
+const fmtDay = (d, year = true) => new Date(d + (String(d).length === 10 ? 'T12:00:00' : '')).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}) })
+const fmtTime = d => new Date(d).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+function windowText(o) {
+  const a = o.dispatch_from, b = o.dispatch_to || o.dispatch_from
+  if (!a) return 'To be confirmed'
+  if (a === b) return fmtDay(a)
+  const sameYear = a.slice(0, 4) === b.slice(0, 4)
+  return `${fmtDay(a, !sameYear)} - ${fmtDay(b)}`
+}
+const DEMO_JOURNEY = { code: 'HA-00482', status: 'ready', dispatch_from: '2026-12-02', dispatch_to: '2026-12-05',
+  status_times: { paid: '2026-10-28T10:30:00', confirmed: '2026-10-28T12:15:00', in_production: '2026-10-29T21:20:00', ready: '2026-10-30T09:00:00' } }
+
+export function Track() {
+  useTop(); useTitle('Your order')
+  const { reference } = useParams()
+  const [o, setO] = useState(null)
+  const [state, setState] = useState('loading')
+  useEffect(() => {
+    if (!configured) { setO(DEMO_JOURNEY); return setState('ok') }
+    supabase.functions.invoke('verify-payment', { body: { reference } }).then(({ data, error }) => {
+      if (error || !data || data.error) return setState('missing')
+      setO(data); setState('ok')
+    })
+  }, [reference])
+
+  const at = o ? STEPS.findIndex(([k]) => k === o.status) : -1
+  const shipped = o?.status_times?.shipped
+  return (
+    <div className="store page">
+      <Header />
+      <section className="journey">
+        <div className="journey-band">
+          <h1>The journey of your piece</h1>
+          <p>Sit back and relax. We’ll keep you updated on every step of your order.</p>
+        </div>
+        {state === 'loading' && <div className="verifying"><span className="spin dark" /></div>}
+        {state === 'missing' && <div className="journey-note"><h2>Order not found</h2><p>Check the link in your email, or sign in to your account with the email you ordered with.</p><SBtn to="/account">Go to my account</SBtn></div>}
+        {state === 'ok' && <>
+          <div className="journey-card">
+            <div><small>Order reference</small><b>{o.code}</b></div>
+            <div><small>{shipped ? 'Dispatched' : 'Estimated dispatch'}</small><b>{shipped ? fmtDay(shipped) : windowText(o)}</b></div>
+          </div>
+          {at < 0 ? (
+            <div className="journey-note">
+              <h2>{o.status === 'pending' || o.status === 'failed' ? 'Awaiting payment' : o.status === 'refunded' ? 'Refund issued' : 'Order cancelled'}</h2>
+              <p>{o.status === 'pending' || o.status === 'failed' ? 'We have not received payment for this order yet.' : 'This order is no longer in progress. If you have questions, contact the studio.'}</p>
+            </div>
+          ) : (
+            <ol className="journey-steps">
+              {STEPS.map(([k, title, text], i) => {
+                const done = i < at || (i === at && k === 'delivered')
+                const current = i === at && k !== 'delivered'
+                const t = o.status_times?.[k] || (k === 'paid' ? o.paid_at : null)
+                return (
+                  <li key={k} className={done ? 'js-done' : current ? 'js-now' : ''}>
+                    <span className="dot" aria-hidden="true">{done && <svg viewBox="0 0 16 16"><path d="M4 8.3l2.6 2.6L12 5.5" /></svg>}</span>
+                    <div>
+                      <h3>{title}</h3>
+                      <p>{k === 'shipped' && o.tracking && (done || current) ? o.tracking : text}</p>
+                    </div>
+                    {current ? <em className="js-pill">Current</em> : done && t ? <time>{fmtDay(t)}<br />{fmtTime(t)}</time> : <span />}
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+          <SBtn to="/contact" className="journey-cta">Contact us</SBtn>
+        </>}
+      </section>
+      <Footer />
     </div>
   )
 }

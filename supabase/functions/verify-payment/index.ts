@@ -10,10 +10,14 @@ Deno.serve(async (req) => {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(ref)) return json({ error: 'Bad reference' }, 400)
 
   const db = admin()
-  const { data: order } = await db.from('orders').select('code, status, email, total').eq('reference', ref).maybeSingle()
+  const { data: order } = await db.from('orders').select('code, status, email, total, status_times, dispatch_from, dispatch_to, tracking, created_at, paid_at').eq('reference', ref).maybeSingle()
   if (!order) return json({ error: 'Order not found' }, 404)
-  // Only expose what the confirmation page needs (no address or phone)
-  const view = (o: any) => ({ code: o.code, status: o.status, total: o.total, email: String(o.email).replace(/^(.).*(@.*)$/, '$1•••$2') })
+  // Only expose what the confirmation and tracking pages need (no address or phone)
+  const view = (o: any) => ({
+    code: o.code, status: o.status, total: o.total, email: String(o.email).replace(/^(.).*(@.*)$/, '$1•••$2'),
+    status_times: o.status_times || {}, dispatch_from: o.dispatch_from, dispatch_to: o.dispatch_to, tracking: o.tracking,
+    created_at: o.created_at, paid_at: o.paid_at,
+  })
   if (order.status !== 'pending' && order.status !== 'failed') return json(view(order))
 
   try {

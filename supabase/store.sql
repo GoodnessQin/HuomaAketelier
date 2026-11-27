@@ -69,7 +69,7 @@ create table if not exists public.orders (
   channel text,                                     -- card / bank_transfer
   marketing boolean not null default false,
   status text not null default 'pending' check (status in
-    ('pending','paid','in_production','ready','shipped','delivered','cancelled','refunded','failed')),
+    ('pending','paid','confirmed','in_production','ready','shipped','delivered','cancelled','refunded','failed')),
   paid_at timestamptz,
   tracking text,
   admin_note text,
@@ -310,7 +310,7 @@ begin
     'revenue', coalesce((select sum(total) from paid), 0),
     'orders', (select count(*) from paid),
     'aov', coalesce((select round(avg(total)) from paid), 0),
-    'to_fulfil', (select count(*) from orders where status in ('paid','in_production','ready')),
+    'to_fulfil', (select count(*) from orders where status in ('paid','confirmed','in_production','ready')),
     'visitors', (select count(distinct session) from events where type = 'page_view' and created_at >= since),
     'page_views', (select count(*) from events where type = 'page_view' and created_at >= since),
     'funnel', jsonb_build_object(
@@ -351,6 +351,30 @@ drop policy if exists "media admin update" on storage.objects;
 create policy "media admin update" on storage.objects for update to authenticated using (bucket_id = 'media' and public.is_admin());
 drop policy if exists "media admin delete" on storage.objects;
 create policy "media admin delete" on storage.objects for delete to authenticated using (bucket_id = 'media' and public.is_admin());
+
+-- ---------- Order journey (customer tracking page) ----------
+-- "Cloth confirmed" step, the time each step was reached, and an estimated dispatch window set in the admin.
+alter table public.orders add column if not exists status_times jsonb not null default '{}'::jsonb;
+alter table public.orders add column if not exists dispatch_from date;
+alter table public.orders add column if not exists dispatch_to date;
+alter table public.orders drop constraint if exists orders_status_check;
+alter table public.orders add constraint orders_status_check check (status in
+  ('pending','paid','confirmed','in_production','ready','shipped','delivered','cancelled','refunded','failed'));
+
+create or replace function public.orders_stamp_status() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'INSERT' or new.status is distinct from old.status then
+    new.status_times := coalesce(new.status_times, '{}'::jsonb) || jsonb_build_object(new.status, now());
+  end if;
+  return new;
+end $$;
+drop trigger if exists orders_stamp_status on public.orders;
+create trigger orders_stamp_status before insert or update of status on public.orders
+  for each row execute function public.orders_stamp_status();
+
+-- Orders paid before this existed: record when they were paid
+update public.orders set status_times = status_times || jsonb_build_object('paid', paid_at)
+  where paid_at is not null and not (status_times ? 'paid');
 
 -- ---------- Starter data (edit everything from /admin) ----------
 insert into public.collections (slug, name, tagline, badge, image_url, sort, shop_tab) values

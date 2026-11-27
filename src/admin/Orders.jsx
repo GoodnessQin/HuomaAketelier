@@ -3,11 +3,11 @@ import { supabase, MEASURES } from '../supabase.js'
 import { naira, date, downloadCsv, Modal, Field, toast } from './parts.jsx'
 
 export const STATUS = [
-  ['pending', 'Awaiting payment'], ['paid', 'Paid'], ['in_production', 'On the loom'], ['ready', 'Ready'],
-  ['shipped', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['refunded', 'Refunded'], ['failed', 'Payment failed'],
+  ['pending', 'Awaiting payment'], ['paid', 'Paid · order received'], ['confirmed', 'Cloth confirmed'], ['in_production', 'In preparation'], ['ready', 'Ready for dispatch'],
+  ['shipped', 'Dispatched'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['refunded', 'Refunded'], ['failed', 'Payment failed'],
 ]
 const label = s => STATUS.find(x => x[0] === s)?.[1] || s
-const TABS = [['open', 'To fulfil', ['paid', 'in_production', 'ready']], ['shipped', 'Shipped', ['shipped']], ['done', 'Completed', ['delivered']],
+const TABS = [['open', 'To fulfil', ['paid', 'confirmed', 'in_production', 'ready']], ['shipped', 'Shipped', ['shipped']], ['done', 'Completed', ['delivered']],
   ['pending', 'Unpaid', ['pending', 'failed']], ['closed', 'Cancelled', ['cancelled', 'refunded']], ['all', 'All', null]]
 const meas = m => m ? MEASURES.filter(([k]) => m[k]).map(([k, l]) => `${l} ${m[k]}`).join(', ') + ` (${m.unit})` + (m.notes ? ` · ${m.notes}` : '') : ''
 
@@ -62,18 +62,20 @@ function OrderDetail({ o, onClose, onSaved }) {
   const [status, setStatus] = useState(o.status)
   const [tracking, setTracking] = useState(o.tracking || '')
   const [note, setNote] = useState(o.admin_note || '')
+  const [dFrom, setDFrom] = useState(o.dispatch_from || '')
+  const [dTo, setDTo] = useState(o.dispatch_to || '')
   const [busy, setBusy] = useState(false)
   async function save(notify) {
     setBusy(true)
-    const { data, error } = await supabase.functions.invoke('order-update', { body: { order_id: o.id, status, tracking, admin_note: note, notify } })
+    const { data, error } = await supabase.functions.invoke('order-update', { body: { order_id: o.id, status, tracking, admin_note: note, dispatch_from: dFrom || null, dispatch_to: dTo || dFrom || null, notify } })
     setBusy(false)
     if (error || data?.error) {
       // Fallback if the Edge Function is not deployed yet: save directly (no email)
-      const { error: e2 } = await supabase.from('orders').update({ status, tracking, admin_note: note }).eq('id', o.id)
+      const { error: e2 } = await supabase.from('orders').update({ status, tracking, admin_note: note, dispatch_from: dFrom || null, dispatch_to: dTo || dFrom || null }).eq('id', o.id)
       if (e2) return toast('Could not save: ' + e2.message, true)
       toast(notify ? 'Saved, but the email was not sent (deploy the order-update function).' : 'Saved', notify)
     } else toast(notify ? (data.notified ? 'Saved and customer emailed' : 'Saved. No email for this status.') : 'Saved')
-    onSaved({ ...o, status, tracking, admin_note: note })
+    onSaved({ ...o, status, tracking, admin_note: note, dispatch_from: dFrom || null, dispatch_to: dTo || dFrom || null })
   }
   const wa = o.whatsapp.replace(/\D/g, '')
   return (
@@ -106,6 +108,11 @@ function OrderDetail({ o, onClose, onSaved }) {
           {o.marketing && <p className="ad-muted small">Opted in to news and offers</p>}
           <h3>Update</h3>
           <Field label="Status"><select value={status} onChange={e => setStatus(e.target.value)}>{STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <div className="ad-row">
+            <Field label="Estimated dispatch from"><input type="date" value={dFrom} onChange={e => setDFrom(e.target.value)} /></Field>
+            <Field label="to"><input type="date" value={dTo} min={dFrom || undefined} onChange={e => setDTo(e.target.value)} /></Field>
+          </div>
+          <p className="ad-muted small">Shown to the customer on their order journey page. Leave empty to show “To be confirmed”.</p>
           <Field label="Tracking / courier note"><input value={tracking} onChange={e => setTracking(e.target.value)} placeholder="e.g. GIG Logistics 12345" /></Field>
           <Field label="Private note"><textarea rows={3} value={note} onChange={e => setNote(e.target.value)} placeholder="Only admins see this" /></Field>
           <div className="ad-row">
