@@ -14,9 +14,7 @@ export const CONTENT = {
   },
   home: {
     hero_image: '/seed/home-hero.jpg',
-    hero_video: '/seed/home-hero.mp4',
-    hero_video_mobile: '/seed/home-hero-sm.mp4',
-    hero_video_poster: '/seed/home-hero-poster.jpg',
+    hero_video: '',
     hero_eyebrow: 'Handwoven Akwete · Southeastern Nigeria',
     hero_title: 'Timeless threads of Luxury Heritage',
     hero_subtitle: 'Contemporary Elegance born on the loom',
