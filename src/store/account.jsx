@@ -9,7 +9,7 @@ import { CountryState, countryName } from './address.jsx'
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const STATUS = { pending: 'Awaiting payment', paid: 'Order received', confirmed: 'Cloth confirmed', in_production: 'In preparation', ready: 'Ready for dispatch', shipped: 'Dispatched', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded', failed: 'Payment failed' }
 
-/* Sign in: no password. We email a 6-digit code (Supabase Auth, sent through Resend). */
+/* Sign in: no password. We email a one-time code (Supabase Auth, sent through Resend). */
 export function SignIn() {
   useTop(); useTitle('Sign in')
   const { user } = useSite()
@@ -58,10 +58,10 @@ export function SignIn() {
             <label className="check"><input type="checkbox" checked={news} onChange={e => setNews(e.target.checked)} /><i />Email me with news and offers</label>
           </form>
         </> : <>
-          <p className="muted">Enter the 6-digit code we sent to <b>{email}</b>.</p>
+          <p className="muted">Enter the code we sent to <b>{email}</b>.</p>
           <form onSubmit={verify} noValidate>
             <div className="auth-field">
-              <input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" aria-label="Code" className="code" />
+              <input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" aria-label="Code" className="code" />
               <button disabled={busy || code.length < 6} aria-label="Sign in">{busy ? <span className="spin dark sm" /> : <Arrow size={20} />}</button>
             </div>
           </form>
