@@ -72,7 +72,7 @@ function OrderDetail({ o, onClose, onSaved }) {
       const { error: e2 } = await supabase.from('orders').update({ status, tracking, admin_note: note }).eq('id', o.id)
       if (e2) return toast('Could not save: ' + e2.message, true)
       toast(notify ? 'Saved, but the email was not sent (deploy the order-update function).' : 'Saved', notify)
-    } else toast(notify ? (data.notified ? 'Saved. Demo: no email is sent; the live site emails the customer here.' : 'Saved. No email for this status.') : 'Saved')
+    } else toast(notify ? (data.notified ? 'Saved and customer emailed' : 'Saved. No email for this status.') : 'Saved')
     onSaved({ ...o, status, tracking, admin_note: note })
   }
   const wa = o.whatsapp.replace(/\D/g, '')

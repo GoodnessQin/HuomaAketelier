@@ -989,3 +989,9 @@ a:hover .pimg.has2 .pimg-b{opacity:1}
 .ccard:hover .chip{background:#000;color:var(--cream);gap:20px}
 .ccard .chip .arrow{width:22px}
 @media(max-width:820px){.cstack .ccard .chip{font-size:12px;padding:9px 14px}}
+/* Keep the making-steps band and lattice moving gently even when the computer asks for reduced motion
+   (Windows "Animation effects" off). Slower, so it stays calm. */
+@media (prefers-reduced-motion:reduce){
+  .marq-track{animation:marq 70s linear infinite!important}
+  .lattice{animation:weave 4s linear infinite!important}
+}
