@@ -19,7 +19,7 @@ export function Home() {
   return (
     <div className="store page home">
       <section className={'shero2' + (h.hero_video ? ' has-video' : '')} style={{ '--img': h.hero_video ? 'none' : `url(${h.hero_image})` }}>
-        {h.hero_video && <HeroVideo src={h.hero_video} poster={h.hero_video_poster || h.hero_image} />}
+        {h.hero_video && <HeroVideo src={h.hero_video} small={h.hero_video_mobile} poster={h.hero_video_poster || h.hero_image} />}
         <Header overlay />
         <div className="shero2-copy">
           <div className="shero2-text">
@@ -393,8 +393,10 @@ export function Loading() { return <div className="store loading-screen" aria-bu
 export { Arrow }
 
 // Silent looping background video: no controls, no play or pause button, never takes focus
-function HeroVideo({ src, poster }) {
+function HeroVideo({ src, small, poster }) {
   const ref = useRef(null)
+  // Phones get the lighter file; computers get full HD
+  const [file] = useState(() => (small && typeof window !== 'undefined' && window.matchMedia('(max-width: 820px)').matches ? small : src))
   useEffect(() => {
     const v = ref.current
     if (!v) return
@@ -407,9 +409,9 @@ function HeroVideo({ src, poster }) {
     const vis = () => { if (!document.hidden) go() }
     document.addEventListener('visibilitychange', vis)
     return () => { window.removeEventListener('touchstart', once); document.removeEventListener('visibilitychange', vis) }
-  }, [src])
+  }, [file])
   return (
-    <video ref={ref} className="shero2-video" src={src} poster={poster} autoPlay muted loop playsInline preload="auto"
+    <video ref={ref} className="shero2-video" src={file} poster={poster} autoPlay muted loop playsInline preload="auto"
       disablePictureInPicture disableRemotePlayback controls={false} tabIndex={-1} aria-hidden="true" />
   )
 }

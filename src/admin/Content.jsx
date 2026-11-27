@@ -6,7 +6,7 @@ import { Field, ImagePick, Swatches, Gallery, toast } from './parts.jsx'
 // [key, label, type, hint]  type: text | area | image | gallery | swatches
 const PAGES = {
   home: { name: 'Homepage', view: '/store', fields: [
-    ['hero_video', 'Hero video link', 'text', 'an .mp4 that plays silently on a loop; leave empty to show the photo instead'], ['hero_image', 'Hero photo', 'image', 'shown when there is no video'], ['hero_eyebrow', 'Hero small label', 'text', 'above the title; leave empty to hide'], ['hero_title', 'Hero title'], ['hero_subtitle', 'Hero line'], ['hero_cta', 'Hero button'],
+    ['hero_video', 'Hero video link', 'text', 'an .mp4 that plays silently on a loop; leave empty to show the photo instead'], ['hero_video_mobile', 'Hero video for phones', 'text', 'optional smaller .mp4 for phones; leave empty to use the main video'], ['hero_image', 'Hero photo', 'image', 'shown when there is no video'], ['hero_eyebrow', 'Hero small label', 'text', 'above the title; leave empty to hide'], ['hero_title', 'Hero title'], ['hero_subtitle', 'Hero line'], ['hero_cta', 'Hero button'],
     ['waitlist_cta', 'Hero waitlist button', 'text', 'leave empty to hide it'], ['waitlist_link', 'Hero waitlist button link'],
     ['collections_eyebrow', 'Collections: small label'], ['collections_title', 'Collections: title'], ['cards', 'Collections carousel cards', 'cards'],
     ['featured_eyebrow', 'Featured: small label'], ['featured_title', 'Featured: title'],
