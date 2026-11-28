@@ -11,7 +11,9 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } cat
 const sid = () => { let s = read('huoma.sid', null); if (!s) { s = Math.random().toString(36).slice(2) + Date.now().toString(36); write('huoma.sid', s) } return s }
 
 export const naira = n => '₦' + Number(n || 0).toLocaleString('en-NG')
-export const lineKey = l => [l.product_id, l.colour || '', l.size || '', l.size === 'custom' ? JSON.stringify(l.measurements) : ''].join('|')
+// "Lion head colour" + "Gold" -> "Lion head: Gold"
+export const accentText = (label, value) => (value ? `${String(label || 'Symbol').replace(/\s*colou?r\s*$/i, '')}: ${value}` : '')
+export const lineKey = l => [l.product_id, l.colour || '', l.accent || '', l.size || '', l.size === 'custom' ? JSON.stringify(l.measurements) : ''].join('|')
 export const availability = p => p.made_to_order ? 'made' : (p.stock === null || p.stock > 0) ? 'stock' : 'out'
 export const BADGE = { made: 'Made for you', stock: 'In stock', out: 'Out of stock' }
 

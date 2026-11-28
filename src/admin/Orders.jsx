@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase, MEASURES } from '../supabase.js'
 import { naira, date, downloadCsv, Modal, Field, toast } from './parts.jsx'
+import { accentText } from '../lib/site.jsx'
 
 export const STATUS = [
   ['pending', 'Awaiting payment'], ['paid', 'Paid · order received'], ['confirmed', 'Cloth confirmed'], ['in_production', 'In preparation'], ['ready', 'Ready for dispatch'],
@@ -26,7 +27,7 @@ export default function Orders() {
   const csv = () => downloadCsv('huoma-orders.csv',
     ['Order', 'Date', 'Status', 'Name', 'Email', 'WhatsApp', 'Address', 'Delivery', 'Items', 'Subtotal', 'Delivery fee', 'Total', 'Payment', 'Tracking'],
     shown.map(o => [o.code, o.created_at, label(o.status), o.full_name, o.email, o.whatsapp, [o.street, o.city, o.state, o.country].join(', '), o.delivery_name,
-      o.order_items.map(i => `${i.qty}× ${i.name} (${[i.size, i.colour].filter(Boolean).join(', ')}${i.measurements ? '; ' + meas(i.measurements) : ''})`).join(' | '),
+      o.order_items.map(i => `${i.qty}× ${i.name} (${[i.size, i.colour, accentText(i.accent_label, i.accent)].filter(Boolean).join(', ')}${i.measurements ? '; ' + meas(i.measurements) : ''})`).join(' | '),
       o.subtotal, o.delivery_fee, o.total, o.channel, o.tracking]))
 
   return (
@@ -86,7 +87,7 @@ function OrderDetail({ o, onClose, onSaved }) {
           {o.order_items.map(i => (
             <div key={i.id} className="ad-od-item">
               <span className="ad-thumb sm" style={{ backgroundImage: `url(${i.image || '/hero.png'})` }} />
-              <div><b>{i.name}</b> × {i.qty}<br /><small>{[i.size, i.colour, i.made_to_order && `Made to order · ${i.lead_time || ''}`].filter(Boolean).join(' · ')}</small>
+              <div><b>{i.name}</b> × {i.qty}<br /><small>{[i.size, i.colour, accentText(i.accent_label, i.accent), i.made_to_order && `Made to order · ${i.lead_time || ''}`].filter(Boolean).join(' · ')}</small>
                 {i.measurements && <p className="ad-meas">{meas(i.measurements)}</p>}</div>
               <span>{naira(i.unit_price * i.qty)}</span>
             </div>

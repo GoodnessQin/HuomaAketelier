@@ -44,8 +44,14 @@ Deno.serve(async (req) => {
     const colours = (p.colours || []).map((c: any) => c.name)
     const colour = colours.length ? clean(it.colour, 40) : null
     if (colours.length && !colours.includes(colour)) return json({ error: `Choose a colour for ${p.name}.` }, 400)
+    // Symbol colour (e.g. lion head): required, and must be one the piece offers
+    const accents = p.accents_enabled ? (p.accents || []).map((c: any) => c.name) : []
+    const accent = accents.length ? clean(it.accent, 40) : null
+    if (accents.length && !accents.includes(accent)) return json({ error: `Choose a ${p.accent_label || 'symbol colour'} for ${p.name}.` }, 400)
     let size: string | null = null, measurements: any = null
-    if (it.size === 'custom') {
+    if (p.fabric_only) {
+      // Sold as fabric: never take a size or measurements, whatever the browser sends
+    } else if (it.size === 'custom') {
       if (!p.custom_measure) return json({ error: `${p.name} is not made to measure.` }, 400)
       const m = it.measurements || {}
       if (MEASURE_KEYS.some((k) => !(Number(m[k]) > 0))) return json({ error: `Please complete your measurements for ${p.name}.` }, 400)
@@ -61,6 +67,7 @@ Deno.serve(async (req) => {
       if (total > p.stock) return json({ error: p.stock ? `Only ${p.stock} of ${p.name} left.` : `${p.name} is out of stock.` }, 409)
     }
     lines.push({ product_id: p.id, name: p.name, collection: p.collection, image: (p.images || [])[0] || null, colour, size, measurements,
+      accent, accent_label: accent ? p.accent_label : null,
       unit_price: p.price, qty, made_to_order: p.made_to_order, lead_time: p.lead_time })
   }
 

@@ -200,3 +200,7 @@
 @media(max-width:820px){.ad-cardrow{grid-template-columns:1fr}}
 .ad-cardrow.faqrow{grid-template-columns:28px minmax(0,1fr)}
 .ad-row>.ad-field{flex:1;min-width:150px;align-self:flex-start}
+/* Symbol colours / fabric-only sub-sections in the piece editor */
+.ad-sub{border-left:2px solid #0000001f;padding:4px 0 2px 16px;margin:4px 0 18px}
+.ad-fab{display:grid;gap:8px}
+.ad-fab-row{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;align-items:center}

@@ -17,6 +17,8 @@ export const admin = () =>
 
 export const site = () => (Deno.env.get('SITE_URL') || 'https://huoma-akwete.vercel.app').replace(/\/$/, '')
 export const naira = (n: number) => '₦' + Number(n || 0).toLocaleString('en-NG')
+// "Lion head colour" + "Gold" -> "Lion head: Gold"
+export const accentText = (i: any) => (i?.accent ? `${String(i.accent_label || 'Symbol').replace(/\s*colou?r\s*$/i, '')}: ${i.accent}` : '')
 export const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 
@@ -61,7 +63,7 @@ export function itemsTable(items: any[]) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#E6E3CE;font-family:Arial,Helvetica,sans-serif;font-size:13px">
 ${items.map((i) => `<tr><td style="padding:12px 14px;border-bottom:1px solid #C5AE91">
 <b style="font-family:Georgia,serif;font-size:15px;text-transform:uppercase">${esc(i.name)}</b><br>
-<span style="color:#3b3226">${[i.size, i.colour].filter(Boolean).map(esc).join(' &bull; ')}${i.qty > 1 ? ' &bull; Qty ' + i.qty : ''}</span></td>
+<span style="color:#3b3226">${[i.size, i.colour, accentText(i)].filter(Boolean).map(esc).join(' &bull; ')}${i.qty > 1 ? ' &bull; Qty ' + i.qty : ''}</span></td>
 <td align="right" style="padding:12px 14px;border-bottom:1px solid #C5AE91;white-space:nowrap">${naira(i.unit_price * i.qty)}</td></tr>`).join('')}
 </table>`
 }
@@ -101,7 +103,7 @@ export async function orderEmails(o: any) {
 <tr><td style="padding-top:22px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.7"><b>Delivering to</b><br>${esc(o.full_name)}<br>${[o.street, o.city, o.state, o.country].filter(Boolean).map(esc).join(', ')}</td></tr>`,
     { label: 'Track your order', href: `${s}/track/${o.reference}` })
   const rows = (o.order_items || []).map((i: any) =>
-    `<li><b>${esc(i.name)}</b> &times;${i.qty} &mdash; ${esc(i.size || '')} ${esc(i.colour || '')} &mdash; ${naira(i.unit_price * i.qty)}${i.measurements ? '<br>' + measureText(i.measurements) : ''}</li>`).join('')
+    `<li><b>${esc(i.name)}</b> &times;${i.qty} &mdash; ${esc([i.size, i.colour, accentText(i)].filter(Boolean).join(', '))} &mdash; ${naira(i.unit_price * i.qty)}${i.measurements ? '<br>' + measureText(i.measurements) : ''}</li>`).join('')
   const studioHtml = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6"><p><b>New paid order ${esc(o.code)}</b> &mdash; ${naira(o.total)} (${esc(o.channel || '')})</p>
 <p>${esc(o.full_name)}<br>${esc(o.email)}<br>WhatsApp: ${esc(o.whatsapp)}<br>${[o.street, o.city, o.state, o.country].filter(Boolean).map(esc).join(', ')}<br>Delivery: ${esc(o.delivery_name)}</p><ul>${rows}</ul>
 <p><a href="${s}/admin">Open the admin dashboard</a></p></div>`

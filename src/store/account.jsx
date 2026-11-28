@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, configured } from '../supabase.js'
-import { useSite, naira } from '../lib/site.jsx'
+import { useSite, naira, accentText } from '../lib/site.jsx'
 import { Header, Footer, Mark, Arrow, SBtn, useTop, useTitle } from './ui.jsx'
 import { Loading } from './pages.jsx'
 import { CountryState, countryName } from './address.jsx'
@@ -121,7 +121,7 @@ function Orders() {
             {o.order_items.map(i => (
               <li key={i.id}>
                 <span className="oimg" style={{ backgroundImage: `url(${i.image || '/hero.png'})` }} />
-                <span><b>{i.name}</b><em>{[i.size, i.colour, i.qty > 1 && `Qty ${i.qty}`].filter(Boolean).join(' · ')}</em></span>
+                <span><b>{i.name}</b><em>{[i.size, i.colour, accentText(i.accent_label, i.accent), i.qty > 1 && `Qty ${i.qty}`].filter(Boolean).join(' · ')}</em></span>
                 <span>{naira(i.unit_price * i.qty)}</span>
               </li>
             ))}

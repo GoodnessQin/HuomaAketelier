@@ -112,7 +112,7 @@ export function Modal({ title, onClose, children, wide }) {
 }
 
 // Colour list editor used by products and the waitlist piece
-export function Swatches({ value = [], onChange, presets = [] }) {
+export function Swatches({ value = [], onChange, presets = [], empty }) {
   const [name, setName] = useState(''); const [hex, setHex] = useState('#000000')
   const has = n => value.some(c => c.name.toLowerCase() === n.toLowerCase())
   return (
@@ -126,7 +126,7 @@ export function Swatches({ value = [], onChange, presets = [] }) {
             <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`Remove ${c.name}`}>✕</button>
           </span>
         ))}
-        {!value.length && <em className="ad-muted">No colours: the customer won’t be asked to choose one.</em>}
+        {!value.length && <em className="ad-muted">{empty || 'No colours: the customer won’t be asked to choose one.'}</em>}
       </div>
       <div className="ad-sw-add">
         {presets.filter(([n]) => !has(n)).map(([n, h]) => <button type="button" key={n} onClick={() => onChange([...value, { name: n, hex: h }])}><i style={{ background: h }} />{n}</button>)}

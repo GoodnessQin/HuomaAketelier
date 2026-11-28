@@ -376,6 +376,25 @@ create trigger orders_stamp_status before insert or update of status on public.o
 update public.orders set status_times = status_times || jsonb_build_object('paid', paid_at)
   where paid_at is not null and not (status_times ? 'paid');
 
+-- ---------- Symbol colours and fabric-only pieces ----------
+-- Symbol colours: a second, required choice with its own name (e.g. the lion head on Odogwu).
+-- Fabric only: no sizes or measurements; a fabric details table is shown instead.
+alter table public.products add column if not exists accents_enabled boolean not null default false;
+alter table public.products add column if not exists accent_label text;
+alter table public.products add column if not exists accents jsonb not null default '[]'::jsonb;
+alter table public.products add column if not exists fabric_only boolean not null default false;
+alter table public.products add column if not exists fabric_details jsonb not null default '[]'::jsonb;
+alter table public.order_items add column if not exists accent text;
+alter table public.order_items add column if not exists accent_label text;
+-- Guard rails the admin cannot save around
+alter table public.products drop constraint if exists products_accents_ok;
+alter table public.products add constraint products_accents_ok check (
+  not accents_enabled or (jsonb_array_length(accents) > 0 and length(trim(coalesce(accent_label, ''))) > 0));
+update public.products set sizes = '{}', custom_measure = false where fabric_only and (custom_measure or cardinality(sizes) > 0);
+alter table public.products drop constraint if exists products_fabric_ok;
+alter table public.products add constraint products_fabric_ok check (
+  not fabric_only or (not custom_measure and cardinality(sizes) = 0));
+
 -- ---------- Starter data (edit everything from /admin) ----------
 insert into public.collections (slug, name, tagline, badge, image_url, sort, shop_tab) values
   ('bespoke', 'Bespoke', 'One-of-one forms, made after your order is confirmed.', 'Made for you', '/seed/loom.jpg', 1, true),

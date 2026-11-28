@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { useSite, naira, availability } from '../lib/site.jsx'
+import { useSite, naira, availability, accentText } from '../lib/site.jsx'
 import { MEASURES } from '../supabase.js'
 import { Header, Footer, Arrow, SBtn, NE, HeartIcon, useTop, useTitle } from './ui.jsx'
 import { NotFound, Loading } from './pages.jsx'
@@ -21,6 +21,7 @@ export function Piece() {
   const p = products.find(x => x.slug === slug)
   useTitle(p?.name)
   const [colour, setColour] = useState(null)
+  const [accent, setAccent] = useState(null)   // symbol colour, e.g. lion head
   const [size, setSize] = useState(null)        // 'XS'..'XL' | 'custom'
   const [m, setM] = useState(emptyM)
   const [open, setOpen] = useState(false)
@@ -30,7 +31,7 @@ export function Piece() {
   const [x0, setX0] = useState(null)
 
   useEffect(() => { if (p) track('product_view', { product: /^d\d$/.test(p.id) ? null : p.id }) }, [p?.id]) // eslint-disable-line
-  useEffect(() => { if (p) { setColour(p.colours?.length === 1 ? p.colours[0].name : null); setSize(null); setSlide(0) } }, [p?.id]) // eslint-disable-line
+  useEffect(() => { if (p) { setColour(p.colours?.length === 1 ? p.colours[0].name : null); setAccent(null); setSize(null); setSlide(0) } }, [p?.id]) // eslint-disable-line
   useEffect(() => { if (state?.choose) setTimeout(() => document.getElementById('choose')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400) }, [state])
   useEffect(() => {
     if (!open) return
@@ -45,14 +46,18 @@ export function Piece() {
   const go = i => setSlide((i + slides.length) % slides.length)
   const a = availability(p)
   const needColour = (p.colours || []).length > 0
-  const needSize = (p.sizes || []).length > 0 || p.custom_measure
-  const missing = [needColour && !colour && 'colour', needSize && !size && 'size'].filter(Boolean)
+  const accents = p.accents_enabled ? (p.accents || []) : []
+  const accentName = String(p.accent_label || 'Symbol colour')
+  const needAccent = accents.length > 0
+  const needSize = !p.fabric_only && ((p.sizes || []).length > 0 || p.custom_measure)
+  const fabricRows = (p.fabric_details || []).filter(r => r?.label && r?.value)
+  const missing = [needColour && !colour && 'colour', needAccent && !accent && accentName, needSize && !size && 'size'].filter(Boolean)
   const liked = isFav(p.id)
 
   const start = () => {
     if (a === 'out') return
     if (missing.length) { setTried(t => t + 1); document.getElementById('choose')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
-    nav(`/piece/${p.slug}/confirm`, { state: { colour, size, measurements: size === 'custom' ? m : null } })
+    nav(`/piece/${p.slug}/confirm`, { state: { colour, accent: needAccent ? accent : null, size: needSize ? size : null, measurements: needSize && size === 'custom' ? m : null } })
   }
 
   return (
@@ -83,7 +88,7 @@ export function Piece() {
 
         <div id="choose" key={tried} className={tried && missing.length ? 'shake' : ''}>
           {needColour && <>
-            <small className="lab ruled">Select colour</small>
+            <small className="lab ruled">{p.fabric_only ? 'Select fabric colour' : 'Select colour'}</small>
             <div className="swatches" role="radiogroup" aria-label="Colour">
               {p.colours.map(c => (
                 <button key={c.name} role="radio" aria-checked={colour === c.name} className={colour === c.name ? 'on' : ''} onClick={() => setColour(c.name)}>
@@ -91,6 +96,25 @@ export function Piece() {
                 </button>
               ))}
             </div>
+            <hr />
+          </>}
+          {needAccent && <>
+            <small className="lab ruled">Select {accentName}</small>
+            <div className="swatches few" role="radiogroup" aria-label={accentName}>
+              {accents.map(c => (
+                <button key={c.name} role="radio" aria-checked={accent === c.name} className={accent === c.name ? 'on' : ''} onClick={() => setAccent(c.name)}>
+                  <span style={{ background: c.hex }} />{c.name}
+                </button>
+              ))}
+            </div>
+            <hr />
+          </>}
+          {p.fabric_only && <>
+            <small className="lab ruled">Fabric details</small>
+            <dl className="fabnote">
+              <div><dt>Size</dt><dd>No size needed. Sold as fabric only.</dd></div>
+              {fabricRows.map((r, i) => <div key={i}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}
+            </dl>
             <hr />
           </>}
           {needSize && <>
@@ -163,12 +187,14 @@ export function Confirm() {
   const rows = [
     ['Piece', p.name],
     state.size && ['Size', state.size === 'custom' ? 'My measurement' : state.size],
-    state.colour && ['Colour', state.colour],
+    state.colour && [p.fabric_only ? 'Fabric colour' : 'Colour', state.colour],
+    state.accent && [String(p.accent_label || 'Symbol colour').replace(/^./, c => c.toUpperCase()), state.accent],
+    p.fabric_only && ['Size', 'Sold as fabric only'],
     ['Price', naira(p.price)],
     ['Lead time', p.lead_time || (a === 'made' ? '4 weeks' : '1–2 working days')],
   ].filter(Boolean)
   const confirm = () => {
-    addToBag({ product_id: p.id, slug: p.slug, colour: state.colour, size: state.size, measurements: state.measurements })
+    addToBag({ product_id: p.id, slug: p.slug, colour: state.colour, accent: state.accent || null, size: state.size, measurements: state.measurements })
     nav('/bag')
   }
   return (
@@ -176,7 +202,7 @@ export function Confirm() {
       <Header />
       <section className="confirm">
         <Link to={`/piece/${slug}`} className="back center"><Arrow back /> Back</Link>
-        <h1 className="stitle">{a === 'made' ? 'Made in your measure.' : 'In stock'}</h1>
+        <h1 className="stitle">{a === 'made' ? (p.fabric_only ? 'Woven for you.' : 'Made in your measure.') : 'In stock'}</h1>
         <h2 className="stitle sm">Confirm</h2>
         <dl className="ctable">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         {state.size === 'custom' && state.measurements && (

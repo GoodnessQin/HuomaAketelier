@@ -89,7 +89,7 @@ export function Checkout() {
     setBusy(true); setFail('')
     if (!configured) { setBusy(false); return setFail('Preview mode: add your Supabase keys and deploy the Edge Functions to take real payments.') }
     const body = {
-      items: bag.map(l => ({ product_id: l.product_id, qty: l.qty, colour: l.colour, size: l.size, measurements: l.measurements })),
+      items: bag.map(l => ({ product_id: l.product_id, qty: l.qty, colour: l.colour, accent: l.accent || null, size: l.size, measurements: l.measurements })),
       contact: { email: f.email.trim(), whatsapp: country.dial + f.phone.replace(/\D/g, '').replace(/^0/, '') },
       address: { full_name: f.name.trim(), country: countryName(f.country), state: f.state, city: f.city, street: f.street },
       delivery_method: m.id, channel, marketing,

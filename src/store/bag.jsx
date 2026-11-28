@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useSite, naira, availability } from '../lib/site.jsx'
+import { useSite, naira, availability, accentText } from '../lib/site.jsx'
 import { Header, Footer, SBtn, TrashIcon, Arrow, useTop, useTitle } from './ui.jsx'
 import { Heart, imgOf } from './cards.jsx'
 
@@ -25,9 +25,10 @@ export function Bag() {
                   <div className="binfo">
                     <small>{colName(p.collection)}</small>
                     <h2><Link to={`/piece/${p.slug}`}>{p.name}</Link></h2>
-                    <p className="bmeta">{[l.size === 'custom' ? 'My measurement' : l.size && `Size ${l.size}`, l.colour].filter(Boolean).map((t, i) => <span key={i}>{t}</span>)}</p>
+                    <p className="bmeta">{[l.size === 'custom' ? 'My measurement' : l.size && `Size ${l.size}`, l.colour, accentText(p?.accent_label, l.accent)].filter(Boolean).map((t, i) => <span key={i}>{t}</span>)}</p>
                     <b>{naira(p.price * l.qty)}</b>
                     {availability(p) === 'out' && <p className="err">This piece has just sold out. Please remove it.</p>}
+                    {p.accents_enabled && (p.accents || []).length > 0 && !(p.accents || []).some(c => c.name === l.accent) && <p className="err">Please remove this and choose a {p.accent_label || 'symbol colour'} on the piece page.</p>}
                   </div>
                   <div className="bside">
                     <button className="btrash" onClick={() => removeLine(l.key)} aria-label={`Remove ${p.name}`}><TrashIcon /></button>

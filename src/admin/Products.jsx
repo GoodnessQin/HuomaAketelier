@@ -4,7 +4,10 @@ import { COLOUR_PRESETS, SIZE_PRESETS } from '../lib/defaults.js'
 import { naira, slugify, Modal, Field, Toggle, Gallery, Swatches, toast } from './parts.jsx'
 
 const blank = c => ({ name: '', slug: '', collection: c || 'bespoke', tagline: '', description: '', price: 0, made_to_order: true, stock: null, lead_time: '4 weeks',
-  colours: [], sizes: [...SIZE_PRESETS], custom_measure: true, images: [], featured: false, status: 'draft', sort: 0 })
+  colours: [], sizes: [...SIZE_PRESETS], custom_measure: true, images: [], featured: false, status: 'draft', sort: 0,
+  accents_enabled: false, accent_label: '', accents: [], fabric_only: false, fabric_details: [] })
+const ACCENT_PRESETS = [['Champagne Gold', '#D3AF37'], ['Sterling Silver', '#B0AFAC'], ['Obsidian', '#000000']]
+const FABRIC_STARTER = [{ label: 'Includes', value: '2 wrappers' }, { label: 'Each wrapper', value: '2.5 yards (trouser length)' }, { label: 'Total fabric', value: '5 yards' }]
 const STATUS = [['active', 'Live'], ['draft', 'Draft'], ['archived', 'Archived']]
 
 export default function Products() {
@@ -68,7 +71,8 @@ export default function Products() {
 }
 
 function Editor({ p: initial, cols, all, onClose, onSaved }) {
-  const [p, setP] = useState(initial)
+  const [p, setP] = useState(() => ({ accents_enabled: false, accent_label: '', accents: [], fabric_only: false, fabric_details: [], ...initial,
+    accents: initial.accents || [], fabric_details: initial.fabric_details || [] }))
   const [slugTouched, setSlugTouched] = useState(!!initial.id)
   const [busy, setBusy] = useState(false)
   const set = patch => setP(x => ({ ...x, ...patch }))
@@ -81,9 +85,16 @@ function Editor({ p: initial, cols, all, onClose, onSaved }) {
     if (all.some(x => x.slug === slug && x.id !== p.id)) return toast('Another piece already uses this link name. Change the name or link.', true)
     if (p.status === 'active' && !(p.price > 0)) return toast('Set a price before making the piece live', true)
     if (p.status === 'active' && !p.images.length) return toast('Add at least one photo before making the piece live', true)
+    if (p.accents_enabled && !(p.accent_label || '').trim()) return toast('Name the symbol colour (for example “Lion head (Ísī Ọ́dụ̀m) colour”) or switch it off', true)
+    if (p.accents_enabled && !p.accents.length) return toast('Add at least one symbol colour or switch symbol colours off', true)
+    if (p.accents.some(c => !c.name.trim())) return toast('Every symbol colour needs a name', true)
+    const fabric = (p.fabric_details || []).map(r => ({ label: String(r.label || '').trim(), value: String(r.value || '').trim() })).filter(r => r.label || r.value)
+    if (p.fabric_only && fabric.some(r => !r.label || !r.value)) return toast('Each fabric detail needs both a label and a value', true)
     setBusy(true)
     const { id, created_at, updated_at, ...row } = p // eslint-disable-line no-unused-vars
-    Object.assign(row, { slug, name: p.name.trim(), price: Math.round(Number(p.price) || 0), stock: p.made_to_order || unlimited ? null : Math.max(0, Math.round(Number(p.stock) || 0)), sort: Number(p.sort) || 0 })
+    Object.assign(row, { slug, name: p.name.trim(), price: Math.round(Number(p.price) || 0), stock: p.made_to_order || unlimited ? null : Math.max(0, Math.round(Number(p.stock) || 0)), sort: Number(p.sort) || 0,
+      accent_label: (p.accent_label || '').trim() || null, accents: p.accents.map(c => ({ name: c.name.trim(), hex: c.hex })),
+      fabric_details: fabric, ...(p.fabric_only ? { sizes: [], custom_measure: false } : {}) })
     const { error } = id ? await supabase.from('products').update(row).eq('id', id) : await supabase.from('products').insert(row)
     setBusy(false)
     if (error) return toast(error.message, true)
@@ -126,13 +137,36 @@ function Editor({ p: initial, cols, all, onClose, onSaved }) {
               </div>
             )}
             <Field label={p.made_to_order ? 'Lead time' : 'Dispatch time'}><input value={p.lead_time || ''} onChange={e => set({ lead_time: e.target.value })} placeholder={p.made_to_order ? '4 weeks' : '1–2 working days'} /></Field>
-            <Field label="Colours"><Swatches value={p.colours} onChange={colours => set({ colours })} presets={COLOUR_PRESETS} /></Field>
-            <Field label="Standard sizes">
-              <div className="ad-sizes">
-                {SIZE_PRESETS.map(z => <button type="button" key={z} className={p.sizes.includes(z) ? 'on' : ''} onClick={() => set({ sizes: p.sizes.includes(z) ? p.sizes.filter(x => x !== z) : SIZE_PRESETS.filter(x => x === z || p.sizes.includes(x)) })}>{z}</button>)}
+            <Field label={p.fabric_only ? 'Fabric colours' : 'Colours'}><Swatches value={p.colours} onChange={colours => set({ colours })} presets={COLOUR_PRESETS} /></Field>
+            <Toggle on={p.accents_enabled} onChange={v => set({ accents_enabled: v, ...(v && !p.accent_label ? { accent_label: 'Lion head (Ísī Ọ́dụ̀m) colour' } : {}) })} label="Symbol colours (a second required choice, e.g. the lion head)" />
+            {p.accents_enabled && <div className="ad-sub">
+              <Field label="Symbol name" hint="shown as “Select …” on the piece"><input value={p.accent_label || ''} onChange={e => set({ accent_label: e.target.value })} placeholder="Lion head (Ísī Ọ́dụ̀m) colour" /></Field>
+              <Field label="Symbol colours"><Swatches value={p.accents} onChange={accents => set({ accents })} presets={ACCENT_PRESETS} empty="Add at least one: customers must choose one before ordering." /></Field>
+            </div>}
+            <Toggle on={p.fabric_only} onChange={v => set({ fabric_only: v, ...(v ? { custom_measure: false, ...(p.fabric_details?.length ? {} : { fabric_details: FABRIC_STARTER }) } : {}) })} label="Sold as fabric only (no sizes or measurements)" />
+            {p.fabric_only ? (
+              <div className="ad-sub">
+                <Field label="Fabric details" hint="“Size: No size needed. Sold as fabric only.” is always shown first">
+                  <div className="ad-fab">
+                    {p.fabric_details.map((r, i) => (
+                      <div key={i} className="ad-fab-row">
+                        <input value={r.label} onChange={e => set({ fabric_details: p.fabric_details.map((x, j) => j === i ? { ...x, label: e.target.value } : x) })} placeholder="Label, e.g. Includes" aria-label="Detail label" />
+                        <input value={r.value} onChange={e => set({ fabric_details: p.fabric_details.map((x, j) => j === i ? { ...x, value: e.target.value } : x) })} placeholder="Value, e.g. 2 wrappers" aria-label="Detail value" />
+                        <button type="button" className="ad-btn sm" onClick={() => set({ fabric_details: p.fabric_details.filter((_, j) => j !== i) })} aria-label="Remove detail">✕</button>
+                      </div>
+                    ))}
+                    <button type="button" className="ad-btn sm" onClick={() => set({ fabric_details: [...p.fabric_details, { label: '', value: '' }] })}>+ Add detail</button>
+                  </div>
+                </Field>
               </div>
-            </Field>
-            <Toggle on={p.custom_measure} onChange={v => set({ custom_measure: v })} label="Offer “My measurement” (6 measurements)" />
+            ) : <>
+              <Field label="Standard sizes">
+                <div className="ad-sizes">
+                  {SIZE_PRESETS.map(z => <button type="button" key={z} className={p.sizes.includes(z) ? 'on' : ''} onClick={() => set({ sizes: p.sizes.includes(z) ? p.sizes.filter(x => x !== z) : SIZE_PRESETS.filter(x => x === z || p.sizes.includes(x)) })}>{z}</button>)}
+                </div>
+              </Field>
+              <Toggle on={p.custom_measure} onChange={v => set({ custom_measure: v })} label="Offer “My measurement” (6 measurements)" />
+            </>}
             <Toggle on={p.featured} onChange={v => set({ featured: v })} label="Feature on the homepage (first 3 show)" />
             <div className="ad-2">
               <Field label="Status"><select value={p.status} onChange={e => set({ status: e.target.value })}>{STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
