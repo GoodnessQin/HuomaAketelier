@@ -425,3 +425,6 @@ insert into public.products (slug, name, collection, tagline, description, price
    'A woven mesh accessory in carnival colour, finished by hand.',
    0, false, 3, '1-2 working days', '[]', '{}', false, '{/seed/mesh2.jpg,/seed/mesh.jpg}', true, 'draft', 3)
 on conflict (slug) do nothing;
+
+-- Tell the website API about new columns straight away
+notify pgrst, 'reload schema';
